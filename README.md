@@ -1,44 +1,71 @@
-# Neural Sentence Splitter
+# Neural Sentence Splitter (`nssp`)
 
-Framework basato su modelli Transformer **cased** (`bert-base-cased` di default) per dividere testi arbitrariamente lunghi in inglese in frasi e sotto-frasi autonome (inclusi i confini su `:` e `;`).
-
-## Caratteristiche Principali
-
-1. **Modello Cased (`AutoModelForTokenClassification`)**:
-   - Classificazione binaria per token (`0` = non-boundary, `1` = ultimo token di una frase/proposizione, `-100` = token speciali `[CLS]`, `[SEP]`, `[PAD]`).
-   - `WeightedTokenClassificationTrainer` con `CrossEntropyLoss` pesata dinamicamente sulle frequenze `[0, 1]` del training set per compensare lo sbilanciamento (~95% vs ~5%).
-2. **Allineamento Deterministico Caratteri $\leftrightarrow$ Token (`offset_mapping`)**:
-   - Costruzione del dataset e inference basate su `return_offsets_mapping=True` dei Fast Tokenizer.
-   - Durante l'inference, la stringa originale viene tagliata esattamente all'indice `end_char = offset_mapping[t][1]` senza mai invocare `tokenizer.decode()`.
-3. **Continuità Contestuale e Copertura di `:` e `;`**:
-   - Dataset basato su **Universal Dependencies (`en_ewt`)**, raggruppando e concatenando $K \in [2, 10]$ frasi **consecutive appartenenti allo stesso documento**.
-   - Pre-split naturale su `: ` e `; ` quando separano due proposizioni valide ($\ge 3$ parole per lato, escludendo orari come `10:30` o URL) + augmentation contestuale (15%).
-4. **Inference Iterativa "Una Frase per Volta"**:
-   - Pre-slicing del buffer di caratteri, forward pass fino a 512 token, taglio al **primo token predetto come `1`** ($P(y_t=1) \ge \tau$) e avanzamento sul testo residuo, con fallback a due livelli (soft argmax / hard window cut) che garantisce terminazione matematica.
-5. **Esportazione in un Singolo File Binario + Model Card Automatica**:
-   - Salvataggio dei pesi fine-tunati e dei metadati (`backbone`, `num_labels`, `threshold`) in **un unico file binario** (`.safetensors`, `.pt` o `.bin`), tracciato tramite **Git LFS** (`.gitattributes`).
-   - Generazione automatica di `models/MODEL_CARD.md` a fine training con statistiche del dataset e metriche di performance.
+A cased Transformer-based framework for splitting arbitrarily long text into sentences using binary token classification, deterministic character-to-token alignment (`offset_mapping`), and multi-boundary sliding-window inference.
 
 ---
 
-## Utilizzo Rapido
+## Key Features
 
-### 1. Eseguire lo script `main.py` (carica il binario più recente da `models/`)
+1. **Backbone-Agnostic Unified Model (`NeuralSentenceSplitter`)**:
+   - Works with any Hugging Face cased Transformer compatible with `AutoModelForTokenClassification` and Fast Tokenizers (`use_fast=True`), including **`answerdotai/ModernBERT-base`** (RoPE, 8k native context — recommended for long documents), **`microsoft/deberta-v3-base`**, **`bert-base-cased`**, and **`roberta-base`**.
+   - Binary token classification (`0` = non-boundary token, `1` = final token/subword of a sentence, `-100` = special/padding tokens) trained with dynamically weighted `CrossEntropyLoss` (`WeightedTokenClassificationTrainer`).
+   - In-memory early stopping (`EarlyStoppingWindowCallback`) monitoring `eval_loss`, automatic validation threshold calibration, and optional `max_length` percentile calibration.
+2. **Deterministic Character $\leftrightarrow$ Token Alignment (`offset_mapping`)**:
+   - Labels are aligned strictly via character end offsets (`end_char`), so multi-subword words only label their final subword as `1`.
+   - At inference time, input text is sliced directly on `offset_mapping[t][1]` without ever calling `tokenizer.decode()`, preserving 100% of original characters and punctuation.
+3. **Multi-Boundary Sliding-Window Inference**:
+   - Extracts **all** predicted boundaries (`P(y_t = 1) >= threshold`) per forward pass in a single tokenization step, carrying any trailing text forward to the next window when the input exceeds `max_length`, with word-safe anti-loop fallbacks.
+4. **Simple JSONL Dataset Interface (`SentenceDataModule`)**:
+   - Reads `.jsonl` files with one `{"sentences": [...]}` block per line.
+   - Pass a single `.jsonl` file for an automatic 80/20 split, or a directory to auto-detect `val(idation)?.jsonl` vs training files.
+   - Includes a ready-to-use sample dataset in `dataset/tiny/`.
+5. **Pydantic + YAML Configuration & Versioned Single-File Export**:
+   - All hyperparameters are validated by `TrainingConfig` (Pydantic) and optionally loaded from `configs/training_config.yml`.
+   - Exports fine-tuned weights and metadata (`backbone`, `num_labels`, `threshold`, `max_length`) into a single binary file (`weights.safetensors`, `.pt`, or `.bin`) + auto-generated `MODEL_CARD.md` inside `~/.nssp/models/{YYYY-mm-dd-HH-MM}_{backbone}/` (overridable via `NSSP_HOME` or `--models-dir`).
+   - Cache-first Hugging Face loading (`local_files_only=True` first, falling back to Hugging Face Hub).
+
+---
+
+## Quick Start
+
+### 1. Inspect CLI commands and GPU diagnostics
 ```bash
-uv run python main.py
+uv run nssp --help
+uv run nssp info
 ```
 
-### 2. Addestrare il modello, esportare il singolo binario e generare `MODEL_CARD.md`
+### 2. Fine-tune a model
 ```bash
-uv run neural-sentence-splitter train --backbone bert-base-cased --epochs 3 --models-dir models --binary-name sentence_splitter.safetensors
+# Minimal command (uses built-in TrainingConfig defaults)
+uv run nssp train --data dataset/tiny --model answerdotai/ModernBERT-base
+
+# Using the YAML configuration file (+ optional epoch override)
+uv run nssp train --data dataset/tiny --model answerdotai/ModernBERT-base --config configs/training_config.yml --epochs 3
 ```
 
-### 3. Splittare un testo da CLI
+### 3. Split text from CLI
 ```bash
-uv run neural-sentence-splitter split --text "Today I played volleyball at the park: once we arrived and set up the court, we had a lot of fun. Will we play again tomorrow?"
+# Automatically loads the latest trained model from ~/.nssp/models
+uv run nssp split --text "Dr. Eleanor Vance arrived at 8:30 a.m. yesterday. Everyone was ready! Did it work?"
+
+# Or split a UTF-8 text file
+uv run nssp split --file path/to/document.txt
 ```
 
-### 4. Eseguire la test suite (`pytest`)
+### 4. Python API
+```python
+from src import NeuralSentenceSplitter
+
+splitter = NeuralSentenceSplitter.from_latest_binary()
+sentences = splitter.split(
+    "Dr. Smith arrived at 9:30 a.m. yesterday. "
+    "He tested the new neural sentence splitter in production!"
+)
+for idx, s in enumerate(sentences, start=1):
+    print(f"[{idx}] {s}")
+```
+
+### 5. Run the test suite
 ```bash
 uv run pytest
 ```
