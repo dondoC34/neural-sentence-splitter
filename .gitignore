@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Intermediate training checkpoints and logs
+checkpoints/
+runs/
+data_cache/
+dataset/full/
+
