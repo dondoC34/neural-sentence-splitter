@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,7 @@ def generate_model_card(
 
     metrics = metrics or {}
     training_args_summary = training_args_summary or {}
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     stats_rows = [_format_stats_row(train_stats)]
     if val_stats is not None:
@@ -56,8 +56,8 @@ def generate_model_card(
 
     markdown = f"""# Neural Sentence Splitter — Model Card
 
-> **Generated**: {timestamp}  
-> **Backbone Architecture**: `{backbone}` (`AutoModelForTokenClassification`, Cased, `num_labels=2`)  
+> **Generated**: {timestamp}
+> **Backbone Architecture**: `{backbone}` (`AutoModelForTokenClassification`, Cased, `num_labels=2`)
 > **Single Binary Artifact**: `{bin_file.name}` ({size_mb:.2f} MB)
 
 ---

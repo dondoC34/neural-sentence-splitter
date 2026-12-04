@@ -7,7 +7,6 @@ from typing import Any
 
 import torch
 from transformers import (
-    PrinterCallback,
     ProgressCallback,
     TrainerCallback,
     TrainerControl,
@@ -21,7 +20,14 @@ logger = logging.getLogger(__name__)
 class SilentLogProgressCallback(ProgressCallback):
     """Keeps the tqdm progress bar while suppressing HuggingFace's raw JSON dict prints in `on_log`."""
 
-    def on_log(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, logs=None, **kwargs) -> None:
+    def on_log(
+        self,
+        args: TrainingArguments,
+        state: TrainerState,
+        control: TrainerControl,
+        logs=None,
+        **kwargs,
+    ) -> None:
         return
 
 
@@ -59,7 +65,9 @@ class EpochSummaryLoggingCallback(TrainerCallback):
             return
         epoch_num = int(round(state.epoch)) if state.epoch is not None else 0
         total_epochs = int(args.num_train_epochs)
-        train_loss_str = f"{self._last_train_loss:.4f}" if self._last_train_loss is not None else "n/a"
+        train_loss_str = (
+            f"{self._last_train_loss:.4f}" if self._last_train_loss is not None else "n/a"
+        )
         val_loss = metrics.get("eval_loss")
         val_loss_str = f"{float(val_loss):.4f}" if val_loss is not None else "n/a"
         val_f1 = float(metrics.get("eval_f1_boundary", 0.0))

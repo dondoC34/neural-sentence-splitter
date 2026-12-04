@@ -16,14 +16,17 @@ def _softmax_prob_one(logits: np.ndarray) -> np.ndarray:
 
 
 def compute_token_boundary_metrics(
-    eval_pred: tuple[np.ndarray, np.ndarray] | Any,
+    eval_pred: Any,
     threshold: float = 0.5,
 ) -> dict[str, float]:
     """Compute Precision, Recall, and F1 on the positive boundary class (label == 1) at `threshold`."""
     if hasattr(eval_pred, "predictions") and hasattr(eval_pred, "label_ids"):
-        logits, labels = eval_pred.predictions, eval_pred.label_ids
+        logits = np.asarray(eval_pred.predictions)
+        labels = np.asarray(eval_pred.label_ids)
     else:
-        logits, labels = eval_pred
+        raw_logits, raw_labels = eval_pred
+        logits = np.asarray(raw_logits)
+        labels = np.asarray(raw_labels)
 
     probs_one = _softmax_prob_one(np.asarray(logits))
     preds = (probs_one >= threshold).astype(np.int64)
@@ -58,19 +61,21 @@ def compute_token_boundary_metrics(
 
 
 def find_best_threshold(
-    logits: np.ndarray,
-    labels: np.ndarray,
+    logits: Any,
+    labels: Any,
     candidates: list[float] | None = None,
 ) -> tuple[float, dict[str, float]]:
     """Grid-search the probability threshold maximizing token-level `f1_boundary` on validation."""
+    logits_arr = np.asarray(logits)
+    labels_arr = np.asarray(labels)
     if candidates is None:
         candidates = [round(0.10 + 0.05 * i, 2) for i in range(18)]  # 0.10 .. 0.95
 
     best_threshold = 0.5
-    best_metrics = compute_token_boundary_metrics((logits, labels), threshold=0.5)
+    best_metrics = compute_token_boundary_metrics((logits_arr, labels_arr), threshold=0.5)
 
     for thr in candidates:
-        metrics = compute_token_boundary_metrics((logits, labels), threshold=thr)
+        metrics = compute_token_boundary_metrics((logits_arr, labels_arr), threshold=thr)
         if metrics["f1_boundary"] > best_metrics["f1_boundary"]:
             best_threshold = thr
             best_metrics = metrics

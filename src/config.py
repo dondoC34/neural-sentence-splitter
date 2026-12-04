@@ -155,7 +155,9 @@ class TrainingConfig(BaseModel):
         output_dir: str | Path | None = None,
     ) -> TrainingArguments:
         """Convert configuration fields into a Hugging Face `TrainingArguments` instance."""
-        resolved_output_dir = str(output_dir) if output_dir is not None else str(get_default_checkpoints_dir())
+        resolved_output_dir = (
+            str(output_dir) if output_dir is not None else str(get_default_checkpoints_dir())
+        )
         use_cpu = device_type == "cpu"
         use_fp16 = False
         use_bf16 = False
@@ -177,7 +179,9 @@ class TrainingConfig(BaseModel):
                     )
                 use_bf16 = True
 
-        use_early_stopping = self.early_stopping_window is not None and self.early_stopping_window > 0
+        use_early_stopping = (
+            self.early_stopping_window is not None and self.early_stopping_window > 0
+        )
 
         steps_per_epoch = max(1, math.ceil(num_train_samples / self.per_device_train_batch_size))
         total_steps = max(1, int(steps_per_epoch * self.num_train_epochs))

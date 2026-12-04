@@ -35,7 +35,9 @@ def compute_class_weights(
     elif smoothing == "linear":
         pos_weight = ratio
     else:
-        raise ValueError(f"Unsupported class_weight_smoothing='{smoothing}'. Choose 'sqrt', 'linear', or 'none'.")
+        raise ValueError(
+            f"Unsupported class_weight_smoothing='{smoothing}'. Choose 'sqrt', 'linear', or 'none'."
+        )
 
     pos_weight = min(max(pos_weight, 1.0), max_pos_weight)
     return torch.tensor([1.0, float(pos_weight)], dtype=torch.float32)
@@ -52,11 +54,18 @@ def compute_weighted_token_loss(
     Handles `num_items_in_batch` for exact gradient accumulation scaling in Transformers >= 4.46.
     """
     logits_fp32 = logits.float()
-    weight = class_weights.to(device=logits_fp32.device, dtype=torch.float32) if class_weights is not None else None
+    weight = (
+        class_weights.to(device=logits_fp32.device, dtype=torch.float32)
+        if class_weights is not None
+        else None
+    )
 
     if num_items_in_batch is not None:
         loss_fn = nn.CrossEntropyLoss(weight=weight, ignore_index=-100, reduction="sum")
-        return loss_fn(logits_fp32.view(-1, logits_fp32.shape[-1]), labels.view(-1)) / num_items_in_batch
+        return (
+            loss_fn(logits_fp32.view(-1, logits_fp32.shape[-1]), labels.view(-1))
+            / num_items_in_batch
+        )
 
     loss_fn = nn.CrossEntropyLoss(weight=weight, ignore_index=-100)
     return loss_fn(logits_fp32.view(-1, logits_fp32.shape[-1]), labels.view(-1))
@@ -65,7 +74,9 @@ def compute_weighted_token_loss(
 class WeightedTokenClassificationTrainer(Trainer):
     """Custom HuggingFace Trainer that injects dynamic class weights into token CrossEntropyLoss."""
 
-    def __init__(self, *args: Any, class_weights: torch.Tensor | None = None, **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, class_weights: torch.Tensor | None = None, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         self.class_weights = class_weights
 

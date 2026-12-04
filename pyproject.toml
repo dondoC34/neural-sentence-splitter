@@ -22,10 +22,19 @@ dependencies = [
     "protobuf>=7.36.2",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
+    "mypy>=1.15.0",
+    "pre-commit<4.0.0",
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",
+    "ruff>=0.9.10",
+    "types-pyyaml>=6.0.12",
+]
+docs = [
+    "mkdocs>=1.6.0",
+    "mkdocs-material>=9.5.0",
+    "mkdocstrings[python]>=0.27.0",
 ]
 
 [project.scripts]
@@ -33,6 +42,48 @@ nssp = "src.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [
+    ".git",
+    "__pycache__",
+    ".venv",
+    "build",
+    "dist",
+    "models",
+    "checkpoints",
+    "data_cache",
+    "notebooks",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes (unused imports, etc.)
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+]
+ignore = [
+    "E501", # line-length (formatting handles wrapping)
+    "B008", # function call in argument defaults
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = false
+warn_unused_configs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+follow_imports = "normal"
+files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

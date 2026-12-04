@@ -64,7 +64,9 @@ def build_packed_sample(
     a recorded `end_char` gets label `1`; other content tokens get `0`; special tokens get `-100`.
     """
     if not tokenizer.is_fast:
-        raise ValueError("Tokenizer must be a HuggingFace Fast Tokenizer to support return_offsets_mapping=True.")
+        raise ValueError(
+            "Tokenizer must be a HuggingFace Fast Tokenizer to support return_offsets_mapping=True."
+        )
 
     cleaned_sentences = [s.strip() for s in sentences if s.strip()]
     if not cleaned_sentences:
@@ -267,12 +269,20 @@ class SentenceDataModule:
 
             # Guard against > max_length blocks (e.g., when switching tokenizers) without mid-sentence truncation
             while len(kept) > 1:
-                n_toks = len(self.tokenizer(" ".join(kept), truncation=False, add_special_tokens=True)["input_ids"])
+                n_toks = len(
+                    self.tokenizer(" ".join(kept), truncation=False, add_special_tokens=True)[
+                        "input_ids"
+                    ]
+                )
                 if n_toks <= self.max_length:
                     break
                 kept.pop()
 
-            n_toks = len(self.tokenizer(" ".join(kept), truncation=False, add_special_tokens=True)["input_ids"])
+            n_toks = len(
+                self.tokenizer(" ".join(kept), truncation=False, add_special_tokens=True)[
+                    "input_ids"
+                ]
+            )
             if n_toks > self.max_length:
                 continue
 
@@ -332,10 +342,16 @@ class SentenceDataModule:
             val_num_files = len(train_files)
 
         self.train_dataset = self._build_split(
-            train_blocks, split_name="train", num_files=train_num_files, max_samples=self.max_train_samples
+            train_blocks,
+            split_name="train",
+            num_files=train_num_files,
+            max_samples=self.max_train_samples,
         )
         self.val_dataset = self._build_split(
-            val_blocks, split_name="validation", num_files=val_num_files, max_samples=self.max_val_samples
+            val_blocks,
+            split_name="validation",
+            num_files=val_num_files,
+            max_samples=self.max_val_samples,
         )
         logger.info(
             "Prepared train: %d blocks, %d sentences (%d short filtered, %.2f%% boundary tokens)",

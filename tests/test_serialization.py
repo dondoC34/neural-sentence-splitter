@@ -68,15 +68,31 @@ def test_single_file_binary_roundtrip(tmp_path: Path, tiny_bert_model, ext: str)
 
 def test_find_latest_binary_selects_most_recent_file(tmp_path: Path, tiny_bert_model) -> None:
     """find_latest_binary must find the newest weights.<ext> across versioned run subfolders."""
-    run_1 = build_model_run_dir(tmp_path, "bert-base-cased", timestamp=datetime(2026, 11, 27, 17, 10))
+    run_1 = build_model_run_dir(
+        tmp_path, "bert-base-cased", timestamp=datetime(2026, 11, 27, 17, 10)
+    )
     first_path = run_1 / resolve_weights_filename("pt")
-    save_binary(tiny_bert_model, first_path, backbone="bert-base-cased", threshold=0.5, include_architecture_config=True)
+    save_binary(
+        tiny_bert_model,
+        first_path,
+        backbone="bert-base-cased",
+        threshold=0.5,
+        include_architecture_config=True,
+    )
 
     time.sleep(0.05)
 
-    run_2 = build_model_run_dir(tmp_path, "answerdotai/ModernBERT-base", timestamp=datetime(2026, 11, 27, 17, 20))
+    run_2 = build_model_run_dir(
+        tmp_path, "answerdotai/ModernBERT-base", timestamp=datetime(2026, 11, 27, 17, 20)
+    )
     second_path = run_2 / resolve_weights_filename("safetensors")
-    save_binary(tiny_bert_model, second_path, backbone="bert-base-cased", threshold=0.5, include_architecture_config=True)
+    save_binary(
+        tiny_bert_model,
+        second_path,
+        backbone="bert-base-cased",
+        threshold=0.5,
+        include_architecture_config=True,
+    )
 
     assert run_1.name == "2026-11-27-17-10_bert-base-cased"
     assert run_2.name == "2026-11-27-17-20_answerdotai__ModernBERT-base"
@@ -136,7 +152,9 @@ def test_load_pretrained_cache_first_hit_fallback_and_error() -> None:
             calls.append(local_files_only)
             return f"loaded:{backbone}"
 
-    assert load_pretrained_cache_first(CacheHitLoader, "bert-base-cased") == "loaded:bert-base-cased"
+    assert (
+        load_pretrained_cache_first(CacheHitLoader, "bert-base-cased") == "loaded:bert-base-cased"
+    )
     assert calls == [True]
 
     calls.clear()
@@ -149,7 +167,10 @@ def test_load_pretrained_cache_first_hit_fallback_and_error() -> None:
                 raise OSError("not in local cache")
             return f"downloaded:{backbone}"
 
-    assert load_pretrained_cache_first(CacheMissThenRemoteLoader, "bert-base-cased") == "downloaded:bert-base-cased"
+    assert (
+        load_pretrained_cache_first(CacheMissThenRemoteLoader, "bert-base-cased")
+        == "downloaded:bert-base-cased"
+    )
     assert calls == [True, False]
 
     class AlwaysFailsLoader:

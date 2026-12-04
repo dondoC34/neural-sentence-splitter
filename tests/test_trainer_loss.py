@@ -33,8 +33,8 @@ def test_compute_weighted_token_loss_ignores_special_tokens() -> None:
         [
             [
                 [10.0, -10.0],  # [CLS] -> label -100 (ignored)
-                [2.0, -2.0],    # token 1 -> label 0
-                [-2.0, 2.0],    # token 2 -> label 1
+                [2.0, -2.0],  # token 1 -> label 0
+                [-2.0, 2.0],  # token 2 -> label 1
                 [-10.0, 10.0],  # [SEP] -> label -100 (ignored)
             ]
         ],
@@ -60,12 +60,12 @@ def test_compute_token_boundary_metrics_and_threshold_calibration() -> None:
     logits = np.array(
         [
             [
-                [5.0, -5.0],    # -100
-                [3.0, -3.0],    # gold 0, p1 ~ 0.002
-                [-3.0, 3.0],    # gold 1, p1 ~ 0.997
-                [0.0, 0.5],     # gold 0, p1 ~ 0.622 (over-split at 0.5)
-                [0.0, 2.0],     # gold 1, p1 ~ 0.881
-                [5.0, -5.0],    # -100
+                [5.0, -5.0],  # -100
+                [3.0, -3.0],  # gold 0, p1 ~ 0.002
+                [-3.0, 3.0],  # gold 1, p1 ~ 0.997
+                [0.0, 0.5],  # gold 0, p1 ~ 0.622 (over-split at 0.5)
+                [0.0, 2.0],  # gold 1, p1 ~ 0.881
+                [5.0, -5.0],  # -100
             ]
         ]
     )
@@ -123,11 +123,16 @@ def test_calibrate_effective_max_length_respects_percentile_floor_and_cap() -> N
     """calibrate_effective_max_length must cap to p95, respect floor, and never exceed current_max_length."""
     # 95 sequences of len 120, 5 outliers of len 450 -> p95 ~ 120..250
     lengths = [120] * 95 + [240] * 4 + [450]
-    calibrated = calibrate_effective_max_length(lengths, current_max_length=512, percentile=95.0, min_max_length=64)
+    calibrated = calibrate_effective_max_length(
+        lengths, current_max_length=512, percentile=95.0, min_max_length=64
+    )
     assert 120 <= calibrated <= 240
 
     # Very short sequences should respect min_max_length floor (64)
-    assert calibrate_effective_max_length([20, 25, 30], current_max_length=512, min_max_length=64) == 64
+    assert (
+        calibrate_effective_max_length([20, 25, 30], current_max_length=512, min_max_length=64)
+        == 64
+    )
 
     # Never exceeds current_max_length
     assert calibrate_effective_max_length([500, 510, 512], current_max_length=256) == 256
