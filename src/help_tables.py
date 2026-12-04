@@ -83,6 +83,14 @@ MODEL_EXAMPLES: list[tuple[str, str, str]] = [
     ),
 ]
 
+DOCS_COMMANDS: list[tuple[str, str, str]] = [
+    (
+        "start (serve)",
+        "nssp docs start [OPTIONS]",
+        "Start local MkDocs live-reload server and open browser (--host, --port, --no-open).",
+    ),
+]
+
 
 def render_table(
     title: str,
@@ -161,6 +169,19 @@ def get_split_help_table() -> str:
     )
 
 
+def get_docs_help_table() -> str:
+    """Generate the formatted help table for `nssp docs`."""
+    return render_table(
+        title="COMMAND: nssp docs",
+        subtitle="Preview the MkDocs documentation locally with live reload.",
+        rows=DOCS_COMMANDS,
+        headers=("Subcommand", "Syntax", "Description"),
+        w_param=16,
+        w_type=30,
+        w_desc=54,
+    )
+
+
 def get_combined_help_tables() -> str:
     """Generate the full CLI reference banner and tables for `nssp --help`."""
     banner = [
@@ -170,8 +191,17 @@ def get_combined_help_tables() -> str:
         "Usage:",
         "  nssp train [OPTIONS]    Fine-tune a cased Transformer using built-in defaults or a YAML config",
         "  nssp split [OPTIONS]    Split text or a file using a trained model (auto-loads latest if omitted)",
+        "  nssp docs [COMMAND]     Serve MkDocs documentation locally and open in browser",
         "  nssp info               Display CUDA / GPU hardware diagnostic information",
         "",
         "Run 'nssp <command> --help' to inspect an individual command.",
     ]
-    return "\n".join(banner) + "\n" + get_train_help_table() + "\n" + get_split_help_table()
+    return (
+        "\n".join(banner)
+        + "\n"
+        + get_train_help_table()
+        + "\n"
+        + get_split_help_table()
+        + "\n"
+        + get_docs_help_table()
+    )

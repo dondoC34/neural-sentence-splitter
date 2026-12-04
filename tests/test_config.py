@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.cli import build_parser
+from src.cli import build_parser, print_cuda_info
 from src.config import (
     NSSP_HOME_ENV_VAR,
     TrainingConfig,
@@ -13,12 +13,18 @@ from src.config import (
     get_default_models_dir,
     get_nssp_home,
 )
+from src.help_tables import get_combined_help_tables
 from src.modeling.serialization import find_latest_binary
 
 
 def test_training_config_python_instantiation_and_from_dict() -> None:
     """TrainingConfig must work directly as a Python object and via from_dict with overrides."""
-    cfg = TrainingConfig(num_train_epochs=4.0, learning_rate=2e-5, early_stopping_window=None, max_length_percentile=None)
+    cfg = TrainingConfig(
+        num_train_epochs=4.0,
+        learning_rate=2e-5,
+        early_stopping_window=None,
+        max_length_percentile=None,
+    )
     assert cfg.num_train_epochs == 4.0
     assert cfg.learning_rate == 2e-5
     assert cfg.early_stopping_window is None
@@ -75,11 +81,15 @@ def test_to_training_arguments_computes_warmup_and_device_flags() -> None:
     assert hf_args_cpu.load_best_model_at_end is False
 
     # On CUDA, fp32 disables AMP explicitly while fp16 enables fp16
-    hf_args_fp32 = TrainingConfig(precision="fp32").to_training_arguments(num_train_samples=80, device_type="cuda")
+    hf_args_fp32 = TrainingConfig(precision="fp32").to_training_arguments(
+        num_train_samples=80, device_type="cuda"
+    )
     assert hf_args_fp32.fp16 is False
     assert hf_args_fp32.bf16 is False
 
-    hf_args_fp16 = TrainingConfig(precision="fp16").to_training_arguments(num_train_samples=80, device_type="cuda")
+    hf_args_fp16 = TrainingConfig(precision="fp16").to_training_arguments(
+        num_train_samples=80, device_type="cuda"
+    )
     assert hf_args_fp16.fp16 is True
     assert hf_args_fp16.bf16 is False
 
@@ -89,7 +99,17 @@ def test_nssp_cli_simplified_parser() -> None:
     parser = build_parser()
 
     train_args = parser.parse_args(
-        ["train", "--model", "answerdotai/ModernBERT-base", "--data", "dataset/tiny", "--config", "configs/training_config.yml", "--epochs", "2"]
+        [
+            "train",
+            "--model",
+            "answerdotai/ModernBERT-base",
+            "--data",
+            "dataset/tiny",
+            "--config",
+            "configs/training_config.yml",
+            "--epochs",
+            "2",
+        ]
     )
     assert train_args.command == "train"
     assert train_args.model == "answerdotai/ModernBERT-base"
@@ -111,8 +131,22 @@ def test_nssp_cli_simplified_parser() -> None:
     info_args = parser.parse_args(["info"])
     assert info_args.command == "info"
 
+    docs_args = parser.parse_args(["docs", "start", "--port", "8080", "--no-open"])
+    assert docs_args.command == "docs"
+    assert docs_args.docs_subcommand == "start"
+    assert docs_args.port == 8080
+    assert docs_args.no_open is True
 
-def test_nssp_home_default_and_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    help_text = get_combined_help_tables()
+    assert "NSSP TRAIN" in help_text
+    assert "NSSP SPLIT" in help_text
+    assert "NSSP DOCS" in help_text
+    print_cuda_info()
+
+
+def test_nssp_home_default_and_env_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Default home must resolve to ~/.nssp/models and respect NSSP_HOME env var override."""
     monkeypatch.delenv(NSSP_HOME_ENV_VAR, raising=False)
     assert get_nssp_home() == (Path.home() / ".nssp").resolve()
