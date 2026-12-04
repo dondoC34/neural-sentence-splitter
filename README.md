@@ -8,7 +8,7 @@
 [![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-E92063.svg)](https://docs.pydantic.dev/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-> **Full Documentation (Tutorials, Configuration, CLI & API Reference):** [https://dondoc34.github.io/neural-sentence-splitter/](https://dondoc34.github.io/neural-sentence-splitter/)
+> **Full Documentation (Tutorials, Configuration, CLI & API Reference):** [Documentation](https://dondoc34.github.io/neural-sentence-splitter/).
 
 **Neural Sentence Splitter (`nssp`)** is a lightweight, backbone-agnostic framework for fine-tuning and running inference with cased Transformer models on sentence boundary detection.
 
@@ -128,25 +128,4 @@ neural-sentence-splitter/
 ├── tests/                        # Pytest unit test suite
 ├── mkdocs.yml                    # MkDocs Material & mkdocstrings configuration
 └── pyproject.toml                # Package metadata, dependencies, Ruff/Mypy settings
-```
-
----
-
-## Documentation & Development
-
-Browse the full documentation online at **[dondoc34.github.io/neural-sentence-splitter](https://dondoc34.github.io/neural-sentence-splitter/)**, or serve it locally:
-
-```bash
-uv sync --group docs
-uv run nssp docs start
-```
-
-Run tests, linting, and type-checking locally:
-
-```bash
-uv sync --dev
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy nssp
 ```
