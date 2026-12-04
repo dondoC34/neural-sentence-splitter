@@ -76,12 +76,13 @@ uv run nssp split --file path/to/document.txt
 ```python
 from src import NeuralSentenceSplitter, SentenceDataModule, TrainingConfig
 
-# 1. Load JSONL dataset (single file -> 80/20 split, or directory with train/val files)
-dm = SentenceDataModule("dataset/tiny")
+# 1. Initialize the splitter and prepare train/val splits from JSONL
+splitter = NeuralSentenceSplitter(backbone="answerdotai/ModernBERT-base")
+dm = SentenceDataModule(data_path="dataset/tiny", tokenizer=splitter.tokenizer)
+train_ds, val_ds = dm.prepare()
 
 # 2. Fine-tune and save a single-file binary + MODEL_CARD.md to ~/.nssp/models/
-splitter = NeuralSentenceSplitter(model_name="answerdotai/ModernBERT-base")
-splitter.fit(dm, TrainingConfig(num_train_epochs=3))
+splitter.fit(train_ds, val_ds, training_config=TrainingConfig(num_train_epochs=3))
 splitter.save_binary("modernbert_splitter")
 
 # 3. Load the latest saved model and split text
