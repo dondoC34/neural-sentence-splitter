@@ -7,7 +7,6 @@ from transformers import AutoConfig, AutoModelForTokenClassification, AutoTokeni
 
 from src.config import TrainingConfig
 from src.data.dataset import SentenceBoundaryDataset, build_packed_sample
-from src.modeling.serialization import save_binary
 from src.modeling.splitter import NeuralSentenceSplitter
 
 
@@ -43,8 +42,8 @@ class MockBoundaryModel(torch.nn.Module):
                     logits[b, t, 1] = low_logit
 
         class Output:
-            def __init__(self, l: torch.Tensor) -> None:
-                self.logits = l
+            def __init__(self, logits_tensor: torch.Tensor) -> None:
+                self.logits = logits_tensor
 
         return Output(logits)
 
@@ -78,8 +77,7 @@ def test_multi_boundary_single_pass_and_sliding_window() -> None:
     model.call_count = 0
     splitter.max_length = 14
     long_text = (
-        "Alpha beta gamma delta. Epsilon zeta eta theta. "
-        "Iota kappa lambda mu. Nu xi omicron pi."
+        "Alpha beta gamma delta. Epsilon zeta eta theta. Iota kappa lambda mu. Nu xi omicron pi."
     )
     long_sents = splitter.split(long_text)
     assert long_sents == [
@@ -137,11 +135,26 @@ def test_fit_and_from_latest_binary_end_to_end(tmp_path: Path) -> None:
     )
 
     train_samples = [
-        build_packed_sample(["This is the first training sentence.", "Here is another training sentence."], tokenizer, 128),
-        build_packed_sample(["We are testing the unified splitter class.", "It handles both training and inference."], tokenizer, 128),
+        build_packed_sample(
+            ["This is the first training sentence.", "Here is another training sentence."],
+            tokenizer,
+            128,
+        ),
+        build_packed_sample(
+            [
+                "We are testing the unified splitter class.",
+                "It handles both training and inference.",
+            ],
+            tokenizer,
+            128,
+        ),
     ]
     val_samples = [
-        build_packed_sample(["This is a validation sentence.", "Second validation sentence right here."], tokenizer, 128),
+        build_packed_sample(
+            ["This is a validation sentence.", "Second validation sentence right here."],
+            tokenizer,
+            128,
+        ),
     ]
     train_ds = SentenceBoundaryDataset(train_samples)
     val_ds = SentenceBoundaryDataset(val_samples)
@@ -163,10 +176,59 @@ def test_fit_and_from_latest_binary_end_to_end(tmp_path: Path) -> None:
     assert splitter.max_length == 64
 
     bin_path = tmp_path / "models" / "test_latest.safetensors"
-    splitter.save_binary(bin_path, include_architecture_config=True)
+    saved = splitter.save_binary(bin_path, include_architecture_config=True)
+    assert saved == bin_path
+    assert (bin_path.parent / "MODEL_CARD.md").is_file()
 
     reloaded = NeuralSentenceSplitter.from_latest_binary(tmp_path / "models", device="cpu")
     assert reloaded.backbone == "bert-base-cased"
     assert reloaded.max_length == 64
     assert reloaded.threshold == splitter.threshold
     assert isinstance(reloaded.split("Short test sentence."), list)
+
+
+def test_save_binary_smart_path_resolution(tmp_path: Path, monkeypatch) -> None:
+    """save_binary must support None, bare name (no ext / with ext), custom directory, and full file path."""
+    monkeypatch.setenv("NSSP_HOME", str(tmp_path / "nssp_home"))
+    tokenizer = AutoTokenizer.from_pretrained("bert-base-cased", use_fast=True)
+    config = AutoConfig.from_pretrained(
+        "bert-base-cased",
+        num_labels=2,
+        num_hidden_layers=1,
+        hidden_size=32,
+        intermediate_size=64,
+        num_attention_heads=2,
+    )
+    tiny_model = AutoModelForTokenClassification.from_config(config)
+    splitter = NeuralSentenceSplitter(
+        backbone="bert-base-cased",
+        max_length=128,
+        device="cpu",
+        model=tiny_model,
+        tokenizer=tokenizer,
+    )
+
+    # 1. None -> ~/.nssp/models/{ts}_{backbone}/weights.safetensors
+    p_default = splitter.save_binary(include_architecture_config=True)
+    assert p_default.name == "weights.safetensors"
+    assert p_default.parent.parent == (tmp_path / "nssp_home" / "models").resolve()
+
+    # 2. Bare name without extension -> default run dir + .safetensors
+    p_bare = splitter.save_binary("my_model", include_architecture_config=True)
+    assert p_bare.name == "my_model.safetensors"
+    assert p_bare.parent.parent == (tmp_path / "nssp_home" / "models").resolve()
+
+    # 3. Bare name with extension -> default run dir + inferred format (.pt)
+    p_bare_pt = splitter.save_binary("my_model.pt", include_architecture_config=True)
+    assert p_bare_pt.name == "my_model.pt"
+    assert p_bare_pt.is_file()
+
+    # 4. Custom directory path (no extension) -> custom_dir/weights.safetensors
+    custom_dir = tmp_path / "custom_export"
+    p_dir = splitter.save_binary(custom_dir, include_architecture_config=True)
+    assert p_dir == custom_dir / "weights.safetensors"
+    assert p_dir.is_file()
+
+    # Reload directly from the custom directory
+    reloaded = NeuralSentenceSplitter.from_binary(custom_dir, device="cpu")
+    assert reloaded.max_length == 128

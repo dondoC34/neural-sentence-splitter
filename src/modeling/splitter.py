@@ -20,7 +20,7 @@ from transformers import (
     set_seed,
 )
 
-from src.config import TrainingConfig
+from src.config import TrainingConfig, get_default_models_dir
 from src.data.dataset import SentenceBoundaryDataset
 from src.modeling.callbacks import (
     EarlyStoppingWindowCallback,
@@ -33,7 +33,10 @@ from src.modeling.metrics import (
     compute_token_boundary_metrics,
     find_best_threshold,
 )
+from src.modeling.model_card import generate_model_card
 from src.modeling.serialization import (
+    SUPPORTED_BINARY_EXTENSIONS,
+    build_model_run_dir,
     find_latest_binary,
     load_binary,
     load_pretrained_cache_first,
@@ -79,7 +82,9 @@ class NeuralSentenceSplitter:
             else load_pretrained_cache_first(AutoTokenizer, backbone, use_fast=True)
         )
         if not self.tokenizer.is_fast:
-            raise ValueError("NeuralSentenceSplitter requires a Fast Tokenizer (use_fast=True) for offset_mapping.")
+            raise ValueError(
+                "NeuralSentenceSplitter requires a Fast Tokenizer (use_fast=True) for offset_mapping."
+            )
 
         if model is None:
             model_config = load_pretrained_cache_first(
@@ -101,6 +106,7 @@ class NeuralSentenceSplitter:
         self.model.to(self.device)
         self.model.eval()
         self._special_ids = set(self.tokenizer.all_special_ids)
+        self._last_fit_summary: dict[str, Any] | None = None
 
     @classmethod
     def from_binary(
@@ -135,22 +141,81 @@ class NeuralSentenceSplitter:
         latest_path = find_latest_binary(models_dir)
         return cls.from_binary(latest_path, backbone=backbone, device=device)
 
+    def _resolve_save_path(self, path: str | Path | None) -> Path:
+        """Resolve `save_binary` target path from None, bare filename, custom directory, or full file path."""
+        if path is None:
+            run_dir = build_model_run_dir(get_default_models_dir(), self.backbone)
+            return run_dir / "weights.safetensors"
+
+        p = Path(path)
+        is_bare_name = len(p.parts) == 1 and not p.is_absolute()
+
+        if is_bare_name:
+            run_dir = build_model_run_dir(get_default_models_dir(), self.backbone)
+            if p.suffix == "":
+                return run_dir / f"{p.name}.safetensors"
+            return run_dir / p.name
+
+        # Explicit path (relative with subdirectories or absolute)
+        if p.suffix == "":
+            return p / "weights.safetensors"
+        return p
+
     def save_binary(
         self,
-        path: str | Path,
+        path: str | Path | None = None,
         extra_metadata: dict[str, Any] | None = None,
         include_architecture_config: bool = False,
+        save_model_card: bool = True,
     ) -> Path:
-        """Save the underlying model weights and metadata (`backbone`, `threshold`, `max_length`) to a single file."""
-        return save_binary(
+        """Save model weights, metadata, and (after `fit()`) `MODEL_CARD.md`.
+
+        Path resolution rules:
+        - `path=None`: saves to `~/.nssp/models/{YYYY-mm-dd-HH-MM}_{backbone}/weights.safetensors`.
+        - Bare name without extension (e.g. `"my_model"`): saves to default run dir as `my_model.safetensors`.
+        - Bare name with extension (e.g. `"my_model.pt"`): saves to default run dir using that format.
+        - Explicit directory path (e.g. `"custom/dir"`): saves to `custom/dir/weights.safetensors`.
+        - Explicit file path (e.g. `"custom/dir/model.pt"`): saves directly to that path.
+        """
+        target_path = self._resolve_save_path(path)
+        if target_path.suffix.lower() not in SUPPORTED_BINARY_EXTENSIONS:
+            raise ValueError(
+                f"Unsupported binary extension '{target_path.suffix}'. "
+                f"Supported extensions: {SUPPORTED_BINARY_EXTENSIONS}"
+            )
+
+        merged_meta: dict[str, Any] = {}
+        if self._last_fit_summary is not None:
+            metrics = self._last_fit_summary["metrics"]
+            merged_meta["f1_boundary"] = f"{metrics.get('f1_boundary', 0.0):.4f}"
+            merged_meta["exact_sentence_f1"] = f"{metrics.get('exact_sentence_f1', 0.0):.4f}"
+        if extra_metadata:
+            merged_meta.update(extra_metadata)
+
+        saved_path = save_binary(
             model=self.model,  # type: ignore[arg-type]
-            path=path,
+            path=target_path,
             backbone=self.backbone,
             threshold=self.threshold,
             max_length=self.max_length,
-            extra_metadata=extra_metadata,
+            extra_metadata=merged_meta or None,
             include_architecture_config=include_architecture_config,
         )
+
+        if save_model_card and self._last_fit_summary is not None:
+            card_path = saved_path.parent / "MODEL_CARD.md"
+            generate_model_card(
+                output_path=card_path,
+                backbone=self.backbone,
+                binary_path=saved_path,
+                train_stats=self._last_fit_summary["train_stats"],
+                val_stats=self._last_fit_summary["val_stats"],
+                metrics=self._last_fit_summary["metrics"],
+                training_args_summary=self._last_fit_summary["training_args_summary"],
+            )
+            logger.info("Generated Model Card at '%s'", card_path)
+
+        return saved_path
 
     def fit(
         self,
@@ -218,7 +283,9 @@ class NeuralSentenceSplitter:
             total_steps,
             hf_args.warmup_steps,
             [round(float(w), 4) for w in class_weights.tolist()],
-            f"{cfg.early_stopping_metric}(window={cfg.early_stopping_window})" if use_early_stopping else "off",
+            f"{cfg.early_stopping_metric}(window={cfg.early_stopping_window})"
+            if use_early_stopping
+            else "off",
         )
 
         data_collator = DataCollatorForTokenClassification(tokenizer=self.tokenizer, padding=True)
@@ -246,7 +313,9 @@ class NeuralSentenceSplitter:
         val_pred = trainer.predict(val_dataset)
 
         # Sync best model back onto self.device and switch to eval mode
-        self.model = trainer.model.to(self.device)
+        if trainer.model is not None:
+            self.model = trainer.model  # type: ignore[assignment]
+        self.model.to(self.device)
         self.model.eval()
         default_metrics = compute_token_boundary_metrics(
             (val_pred.predictions, val_pred.label_ids), threshold=0.5
@@ -308,9 +377,28 @@ class NeuralSentenceSplitter:
             e2e_metrics["exact_sentence_recall"],
         )
 
+        class_weights_list = [round(float(w), 4) for w in class_weights.tolist()]
+        self._last_fit_summary = {
+            "train_stats": train_dataset.stats,
+            "val_stats": val_dataset.stats,
+            "metrics": cleaned_metrics,
+            "training_args_summary": {
+                "backbone": self.backbone,
+                "max_length": self.max_length,
+                "precision": cfg.precision,
+                "num_train_epochs": cfg.num_train_epochs,
+                "batch_size": cfg.per_device_train_batch_size,
+                "learning_rate": cfg.learning_rate,
+                "early_stopping_metric": cfg.early_stopping_metric,
+                "early_stopping_window": cfg.early_stopping_window,
+                "class_weights": class_weights_list,
+                "inference_threshold": self.threshold,
+            },
+        }
+
         return {
             "metrics": cleaned_metrics,
-            "class_weights": [round(float(w), 4) for w in class_weights.tolist()],
+            "class_weights": class_weights_list,
             "threshold": self.threshold,
             "max_length": self.max_length,
         }
@@ -388,9 +476,7 @@ class NeuralSentenceSplitter:
             was_truncated = was_char_sliced or (last_valid_end < len(chunk.rstrip()))
 
             model_inputs = {
-                k: v.to(self.device)
-                for k, v in encoded.items()
-                if k != "offset_mapping"
+                k: v.to(self.device) for k, v in encoded.items() if k != "offset_mapping"
             }
             outputs = self.model(**model_inputs)
             probs_one = torch.softmax(outputs.logits[0], dim=-1)[:, 1].cpu().tolist()
@@ -399,7 +485,11 @@ class NeuralSentenceSplitter:
             boundary_indices = [idx for idx in valid_indices if probs_one[idx] >= self.threshold]
 
             # If truncated, defer a boundary on the very last truncated token when earlier boundaries exist
-            if was_truncated and len(boundary_indices) > 1 and boundary_indices[-1] == valid_indices[-1]:
+            if (
+                was_truncated
+                and len(boundary_indices) > 1
+                and boundary_indices[-1] == valid_indices[-1]
+            ):
                 boundary_indices = boundary_indices[:-1]
 
             if boundary_indices:
