@@ -5,9 +5,9 @@ from pathlib import Path
 import torch
 from transformers import AutoConfig, AutoModelForTokenClassification, AutoTokenizer
 
-from src.config import TrainingConfig
-from src.data.dataset import SentenceBoundaryDataset, build_packed_sample
-from src.modeling.splitter import NeuralSentenceSplitter
+from nssp.config import TrainingConfig
+from nssp.data.dataset import SentenceBoundaryDataset, build_packed_sample
+from nssp.modeling.splitter import NeuralSentenceSplitter
 
 
 class MockBoundaryModel(torch.nn.Module):

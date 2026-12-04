@@ -12,7 +12,7 @@ This tutorial walks through fine-tuning a cased sentence splitter on the built-i
 ### 1. Prepare Data and Fine-Tune
 
 ```python
-from src import NeuralSentenceSplitter, SentenceDataModule, TrainingConfig
+from nssp import NeuralSentenceSplitter, SentenceDataModule, TrainingConfig
 
 # Initialize any cased Hugging Face backbone with a Fast Tokenizer
 splitter = NeuralSentenceSplitter(backbone="answerdotai/ModernBERT-base", max_length=512)

@@ -8,9 +8,9 @@ import pytest
 import torch
 from transformers import AutoConfig, AutoModelForTokenClassification
 
-from src.data.dataset import DatasetStats
-from src.modeling.model_card import generate_model_card
-from src.modeling.serialization import (
+from nssp.data.dataset import DatasetStats
+from nssp.modeling.model_card import generate_model_card
+from nssp.modeling.serialization import (
     build_model_run_dir,
     find_latest_binary,
     load_binary,

@@ -74,7 +74,7 @@ uv run nssp split --file path/to/document.txt
 ### Python API
 
 ```python
-from src import NeuralSentenceSplitter, SentenceDataModule, TrainingConfig
+from nssp import NeuralSentenceSplitter, SentenceDataModule, TrainingConfig
 
 # 1. Initialize the splitter and prepare train/val splits from JSONL
 splitter = NeuralSentenceSplitter(backbone="answerdotai/ModernBERT-base")
@@ -120,7 +120,7 @@ neural-sentence-splitter/
 ├── dataset/tiny/                 # Sample JSONL dataset for quick tests
 ├── docs/                         # MkDocs Material documentation source
 ├── notebooks/                    # End-to-end training and inference notebooks
-├── src/
+├── nssp/
 │   ├── cli.py                    # `nssp` CLI entrypoint (train, split, info, docs)
 │   ├── config.py                 # Pydantic v2 TrainingConfig and NSSP_HOME helpers
 │   ├── data/                     # SentenceDataModule and offset-aligned TokenDataset
@@ -148,5 +148,5 @@ uv sync --dev
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy src
+uv run mypy nssp
 ```

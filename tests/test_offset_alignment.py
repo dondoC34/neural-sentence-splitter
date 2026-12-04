@@ -3,7 +3,7 @@
 import pytest
 from transformers import AutoTokenizer
 
-from src.data.dataset import SentenceBoundaryDataset, build_packed_sample
+from nssp.data.dataset import SentenceBoundaryDataset, build_packed_sample
 
 
 @pytest.fixture(scope="module")

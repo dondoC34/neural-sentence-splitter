@@ -1,13 +1,13 @@
 """Neural Sentence Splitter — Cased Transformer framework for sentence boundary detection."""
 
-from src.config import (
+from nssp.config import (
     TrainingConfig,
     get_default_checkpoints_dir,
     get_default_models_dir,
     get_nssp_home,
 )
-from src.data import DatasetStats, SentenceBoundaryDataset, SentenceDataModule
-from src.modeling import (
+from nssp.data import DatasetStats, SentenceBoundaryDataset, SentenceDataModule
+from nssp.modeling import (
     NeuralSentenceSplitter,
     find_latest_binary,
     generate_model_card,

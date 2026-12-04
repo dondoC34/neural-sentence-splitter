@@ -13,27 +13,27 @@ from typing import Any
 import torch
 from transformers.utils import logging as hf_logging
 
-from src.config import (
+from nssp.config import (
     TrainingConfig,
     get_default_models_dir,
     get_nssp_home,
     is_native_bf16_supported,
 )
-from src.data.dataset import SentenceDataModule
-from src.help_tables import (
+from nssp.data.dataset import SentenceDataModule
+from nssp.help_tables import (
     get_combined_help_tables,
     get_docs_help_table,
     get_split_help_table,
     get_train_help_table,
 )
-from src.modeling.serialization import build_model_run_dir, resolve_weights_filename
-from src.modeling.splitter import NeuralSentenceSplitter
+from nssp.modeling.serialization import build_model_run_dir, resolve_weights_filename
+from nssp.modeling.splitter import NeuralSentenceSplitter
 
 logger = logging.getLogger(__name__)
 
 
 def _configure_logging() -> None:
-    """Enable concise INFO logging for `src.*` while silencing noisy HTTP/HF third-party loggers."""
+    """Enable concise INFO logging for `nssp.*` while silencing noisy HTTP/HF third-party loggers."""
     handler = logging.StreamHandler()
     handler.setFormatter(
         logging.Formatter(
@@ -44,7 +44,7 @@ def _configure_logging() -> None:
     root = logging.getLogger()
     root.setLevel(logging.WARNING)
 
-    app_logger = logging.getLogger("src")
+    app_logger = logging.getLogger("nssp")
     app_logger.setLevel(logging.INFO)
     app_logger.handlers.clear()
     app_logger.addHandler(handler)

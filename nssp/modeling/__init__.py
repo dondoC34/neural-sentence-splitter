@@ -1,14 +1,14 @@
 """Modeling utilities: unified NeuralSentenceSplitter, weighted trainer, binary serialization, metrics, and Model Card."""
 
-from src.modeling.callbacks import EarlyStoppingWindowCallback
-from src.modeling.metrics import (
+from nssp.modeling.callbacks import EarlyStoppingWindowCallback
+from nssp.modeling.metrics import (
     calibrate_effective_max_length,
     compute_exact_sentence_metrics,
     compute_token_boundary_metrics,
     find_best_threshold,
 )
-from src.modeling.model_card import generate_model_card
-from src.modeling.serialization import (
+from nssp.modeling.model_card import generate_model_card
+from nssp.modeling.serialization import (
     build_model_run_dir,
     find_latest_binary,
     load_binary,
@@ -16,8 +16,8 @@ from src.modeling.serialization import (
     resolve_weights_filename,
     save_binary,
 )
-from src.modeling.splitter import NeuralSentenceSplitter
-from src.modeling.trainer import (
+from nssp.modeling.splitter import NeuralSentenceSplitter
+from nssp.modeling.trainer import (
     WeightedTokenClassificationTrainer,
     compute_class_weights,
     compute_weighted_token_loss,

@@ -5,16 +5,16 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.cli import build_parser, print_cuda_info
-from src.config import (
+from nssp.cli import build_parser, print_cuda_info
+from nssp.config import (
     NSSP_HOME_ENV_VAR,
     TrainingConfig,
     get_default_checkpoints_dir,
     get_default_models_dir,
     get_nssp_home,
 )
-from src.help_tables import get_combined_help_tables
-from src.modeling.serialization import find_latest_binary
+from nssp.help_tables import get_combined_help_tables
+from nssp.modeling.serialization import find_latest_binary
 
 
 def test_training_config_python_instantiation_and_from_dict() -> None:

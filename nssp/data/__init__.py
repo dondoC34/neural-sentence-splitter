@@ -1,6 +1,6 @@
 """Dataset loading and character-to-token alignment for Neural Sentence Splitter."""
 
-from src.data.dataset import (
+from nssp.data.dataset import (
     DatasetStats,
     SentenceBoundaryDataset,
     SentenceDataModule,

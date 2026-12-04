@@ -43,7 +43,7 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Run Mypy Typecheck
-        run: uv run mypy src
+        run: uv run mypy nssp
 
       - name: Smoke test nssp CLI
         run: uv run nssp --help
@@ -70,7 +70,7 @@ jobs:
 
       - name: Run Pytest with Coverage
         run: |
-          uv run pytest -v --cov=src --cov-report=term --cov-report=json:coverage.json
+          uv run pytest -v --cov=nssp --cov-report=term --cov-report=json:coverage.json
 
       - name: Publish Coverage Report & Commit Status
         if: always() && hashFiles('coverage.json') != ''

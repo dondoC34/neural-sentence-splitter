@@ -38,10 +38,10 @@ docs = [
 ]
 
 [project.scripts]
-nssp = "src.cli:main"
+nssp = "nssp.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["nssp"]
 
 [tool.ruff]
 line-length = 100
@@ -83,7 +83,7 @@ warn_unused_configs = true
 disallow_untyped_defs = false
 ignore_missing_imports = true
 follow_imports = "normal"
-files = ["src"]
+files = ["nssp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,6 +1,6 @@
 # Configuration
 
-All dataset, fine-tuning, calibration, and export hyperparameters are defined in a single Pydantic v2 schema: **`TrainingConfig`** ([`src/config.py`](https://github.com/dondoC34/neural-sentence-splitter/blob/main/src/config.py)).
+All dataset, fine-tuning, calibration, and export hyperparameters are defined in a single Pydantic v2 schema: **`TrainingConfig`** ([`nssp/config.py`](https://github.com/dondoC34/neural-sentence-splitter/blob/main/nssp/config.py)).
 
 - `extra="forbid"` rejects unrecognized keys immediately with a helpful list of accepted fields and defaults.
 - `validate_assignment=True` validates field constraints even if mutated after instantiation.
@@ -54,7 +54,7 @@ seed: 42
 ## Loading & Overriding `TrainingConfig`
 
 ```python
-from src import TrainingConfig
+from nssp import TrainingConfig
 
 # 1. Built-in defaults
 cfg = TrainingConfig()

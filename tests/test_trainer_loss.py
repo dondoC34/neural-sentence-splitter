@@ -4,14 +4,14 @@ import numpy as np
 import torch
 from transformers import TrainerControl, TrainerState, TrainingArguments
 
-from src.modeling.callbacks import EarlyStoppingWindowCallback
-from src.modeling.metrics import (
+from nssp.modeling.callbacks import EarlyStoppingWindowCallback
+from nssp.modeling.metrics import (
     calibrate_effective_max_length,
     compute_exact_sentence_metrics,
     compute_token_boundary_metrics,
     find_best_threshold,
 )
-from src.modeling.trainer import (
+from nssp.modeling.trainer import (
     compute_class_weights,
     compute_weighted_token_loss,
 )

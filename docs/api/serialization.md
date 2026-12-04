@@ -6,20 +6,20 @@ Single-file binary export/loading (`.safetensors`, `.pt`, `.bin`), cache-first H
 
 ## Binary Serialization & Cache-First Loader
 
-::: src.modeling.serialization.save_binary
+::: nssp.modeling.serialization.save_binary
 
-::: src.modeling.serialization.load_binary
+::: nssp.modeling.serialization.load_binary
 
-::: src.modeling.serialization.find_latest_binary
+::: nssp.modeling.serialization.find_latest_binary
 
-::: src.modeling.serialization.build_model_run_dir
+::: nssp.modeling.serialization.build_model_run_dir
 
-::: src.modeling.serialization.resolve_weights_filename
+::: nssp.modeling.serialization.resolve_weights_filename
 
-::: src.modeling.serialization.load_pretrained_cache_first
+::: nssp.modeling.serialization.load_pretrained_cache_first
 
 ---
 
 ## Model Card Generator
 
-::: src.modeling.model_card.generate_model_card
+::: nssp.modeling.model_card.generate_model_card

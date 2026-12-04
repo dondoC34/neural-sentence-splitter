@@ -6,4 +6,4 @@ Unified backbone-agnostic `AutoModelForTokenClassification` class handling fine-
 
 ## `NeuralSentenceSplitter`
 
-::: src.modeling.splitter.NeuralSentenceSplitter
+::: nssp.modeling.splitter.NeuralSentenceSplitter

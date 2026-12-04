@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.data.dataset import DatasetStats
+from nssp.data.dataset import DatasetStats
 
 
 def _format_stats_row(stats: DatasetStats) -> str:
@@ -95,7 +95,7 @@ This model splits arbitrarily long text into sentences using binary token classi
 ## 5. Usage Example
 
 ```python
-from src import NeuralSentenceSplitter
+from nssp import NeuralSentenceSplitter
 
 splitter = NeuralSentenceSplitter.from_latest_binary()
 sentences = splitter.split("Dr. Smith arrived at 5:30 p.m. Everyone had a great time!")

@@ -6,24 +6,24 @@ JSONL dataset loading, train/validation splitting, short-sentence filtering, and
 
 ## `SentenceDataModule`
 
-::: src.data.dataset.SentenceDataModule
+::: nssp.data.dataset.SentenceDataModule
 
 ---
 
 ## `SentenceBoundaryDataset`
 
-::: src.data.dataset.SentenceBoundaryDataset
+::: nssp.data.dataset.SentenceBoundaryDataset
 
 ---
 
 ## `DatasetStats`
 
-::: src.data.dataset.DatasetStats
+::: nssp.data.dataset.DatasetStats
 
 ---
 
 ## Helper Functions
 
-::: src.data.dataset.build_packed_sample
+::: nssp.data.dataset.build_packed_sample
 
-::: src.data.dataset.count_words
+::: nssp.data.dataset.count_words

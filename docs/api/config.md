@@ -6,18 +6,18 @@ Pydantic v2 training configuration schema, YAML loader, `NSSP_HOME` storage help
 
 ## `TrainingConfig`
 
-::: src.config.TrainingConfig
+::: nssp.config.TrainingConfig
 
 ---
 
 ## Path, YAML & Device Helpers
 
-::: src.config.get_nssp_home
+::: nssp.config.get_nssp_home
 
-::: src.config.get_default_models_dir
+::: nssp.config.get_default_models_dir
 
-::: src.config.get_default_checkpoints_dir
+::: nssp.config.get_default_checkpoints_dir
 
-::: src.config.load_yaml
+::: nssp.config.load_yaml
 
-::: src.config.is_native_bf16_supported
+::: nssp.config.is_native_bf16_supported

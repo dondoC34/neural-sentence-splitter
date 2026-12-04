@@ -14,7 +14,7 @@ import torch
 from safetensors.torch import safe_open, save_file
 from transformers import AutoConfig, AutoModelForTokenClassification, PreTrainedModel
 
-from src.config import get_default_models_dir
+from nssp.config import get_default_models_dir
 
 logger = logging.getLogger(__name__)
 

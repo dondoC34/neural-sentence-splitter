@@ -47,7 +47,7 @@ You can also pass a custom directory or full file path (for example `splitter.sa
 You can load either a specific run folder, a specific weights file, or automatically the latest model:
 
 ```python
-from src import NeuralSentenceSplitter
+from nssp import NeuralSentenceSplitter
 
 # Auto-load latest from ~/.nssp/models
 splitter = NeuralSentenceSplitter.from_latest_binary()

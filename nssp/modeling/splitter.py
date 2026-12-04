@@ -20,21 +20,21 @@ from transformers import (
     set_seed,
 )
 
-from src.config import TrainingConfig, get_default_models_dir
-from src.data.dataset import SentenceBoundaryDataset
-from src.modeling.callbacks import (
+from nssp.config import TrainingConfig, get_default_models_dir
+from nssp.data.dataset import SentenceBoundaryDataset
+from nssp.modeling.callbacks import (
     EarlyStoppingWindowCallback,
     EpochSummaryLoggingCallback,
     SilentLogProgressCallback,
 )
-from src.modeling.metrics import (
+from nssp.modeling.metrics import (
     calibrate_effective_max_length,
     compute_exact_sentence_metrics,
     compute_token_boundary_metrics,
     find_best_threshold,
 )
-from src.modeling.model_card import generate_model_card
-from src.modeling.serialization import (
+from nssp.modeling.model_card import generate_model_card
+from nssp.modeling.serialization import (
     SUPPORTED_BINARY_EXTENSIONS,
     build_model_run_dir,
     find_latest_binary,
@@ -42,7 +42,7 @@ from src.modeling.serialization import (
     load_pretrained_cache_first,
     save_binary,
 )
-from src.modeling.trainer import WeightedTokenClassificationTrainer, compute_class_weights
+from nssp.modeling.trainer import WeightedTokenClassificationTrainer, compute_class_weights
 
 logger = logging.getLogger(__name__)
 
