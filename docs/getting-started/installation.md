@@ -17,10 +17,10 @@ git clone https://github.com/dondoC34/neural-sentence-splitter.git
 cd neural-sentence-splitter
 
 # Core + dev dependencies (automatically pulls CUDA 12.6 PyTorch on Windows/Linux)
-uv sync --extra dev
+uv sync --dev
 
 # Optional: install documentation dependencies (MkDocs Material + mkdocstrings)
-uv sync --extra dev --group docs
+uv sync --dev --group docs
 ```
 
 Verify the installation and GPU detection:

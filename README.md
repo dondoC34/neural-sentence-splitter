@@ -95,7 +95,7 @@ for idx, sentence in enumerate(sentences, start=1):
     print(f"[{idx}] {sentence}")
 ```
 
-Interactive notebooks are available in [`notebooks/demo_inference.ipynb`](notebooks/demo_inference.ipynb) and [`notebooks/demo_training.ipynb`](notebooks/demo_training.ipynb).
+Interactive notebooks are available in [`notebooks/demo_inference.ipynb`](notebooks/demo_inference.ipynb) and [`notebooks/compare_bert_vs_modernbert.ipynb`](notebooks/compare_bert_vs_modernbert.ipynb).
 
 ---
 
