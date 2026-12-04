@@ -2,8 +2,8 @@
 
 This tutorial walks through fine-tuning a cased sentence splitter on the built-in `dataset/tiny` dataset (`150` training / `40` validation blocks) and running inference on new text.
 
-!!! tip "Interactive Notebooks"
-    Explore full interactive workflows in [`notebooks/demo_inference.ipynb`](https://github.com/dondoC34/neural-sentence-splitter/blob/main/notebooks/demo_inference.ipynb) and [`notebooks/compare_bert_vs_modernbert.ipynb`](https://github.com/dondoC34/neural-sentence-splitter/blob/main/notebooks/compare_bert_vs_modernbert.ipynb).
+!!! tip "Interactive Notebook"
+    Explore an interactive inference walkthrough in [`notebooks/demo_inference.ipynb`](https://github.com/dondoC34/neural-sentence-splitter/blob/main/notebooks/demo_inference.ipynb).
 
 ---
 

@@ -19,7 +19,7 @@ Models with **learned absolute position embeddings** (`bert-base-cased`, `robert
 
 In contrast, **`ModernBERT-base`** uses **RoPE (Rotary Position Embeddings)** plus alternating local (128-token) and global attention, making boundary detection invariant to absolute token position.
 
-### Real Benchmark (`notebooks/compare_bert_vs_modernbert.ipynb`)
+### Real Benchmark (`bert-base-cased` vs `ModernBERT-base`)
 
 Evaluated on **10 unseen super-documents** (~706 tokens / 30 sentences each, built from `dataset/full/val.jsonl`) and a **10x stress test** (~1,442 tokens, 60 sentences):
 
